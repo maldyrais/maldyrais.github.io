@@ -13,3 +13,6 @@ npm-debug.log*
 .DS_Store
 .idea/
 .vscode/
+
+# Supabase CLI local cache
+supabase/.temp/

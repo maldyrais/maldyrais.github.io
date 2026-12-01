@@ -67,3 +67,40 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Notify IndexNow after deployment
+        if: github.event_name == 'repository_dispatch' && github.event.client_payload.indexnow_urls != null
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          INDEXNOW_URLS: ${{ toJson(github.event.client_payload.indexnow_urls) }}
+        run: |
+          if [ -z "$INDEXNOW_KEY" ]; then
+            echo "::notice::INDEXNOW_KEY repository secret is not configured; skipping IndexNow notification."
+            exit 0
+          fi
+
+          if [ -z "$INDEXNOW_URLS" ] || [ "$INDEXNOW_URLS" = "null" ] || [ "$INDEXNOW_URLS" = "[]" ]; then
+            echo "No public URLs to submit to IndexNow for this event."
+            exit 0
+          fi
+
+          payload="$(jq -n \
+            --arg host "maldyrais.github.io" \
+            --arg key "$INDEXNOW_KEY" \
+            --arg keyLocation "https://maldyrais.github.io/${INDEXNOW_KEY}.txt" \
+            --argjson urls "$INDEXNOW_URLS" \
+            '{host: $host, key: $key, keyLocation: $keyLocation, urlList: $urls}')"
+
+          status="$(curl --silent --show-error \
+            --output /tmp/indexnow-response.txt \
+            --write-out '%{http_code}' \
+            --request POST 'https://api.indexnow.org/indexnow' \
+            --header 'Content-Type: application/json; charset=utf-8' \
+            --data "$payload")"
+
+          if [ "$status" = "200" ] || [ "$status" = "202" ]; then
+            echo "IndexNow accepted ${INDEXNOW_URLS} (HTTP ${status})."
+          else
+            echo "::warning::IndexNow returned HTTP ${status}. The Pages deployment is still successful."
+            cat /tmp/indexnow-response.txt || true
+          fi
