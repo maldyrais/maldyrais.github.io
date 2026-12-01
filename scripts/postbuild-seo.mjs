@@ -901,13 +901,74 @@ for (const activity of publishedActivities) {
   )
 }
 
-const robots = `User-agent: *
-Allow: /
-Disallow: /admin/
+const robots = `# Maldy Rais portfolio — public search access and AI usage preferences.
+# robots.txt is a crawler preference, not an access-control or security boundary.
 
-User-agent: OAI-SearchBot
+# Default: allow public pages; keep the admin area out of crawlers.
+User-agent: *
+Disallow: /admin
 Allow: /
-Disallow: /admin/
+
+# OpenAI: allow search and user-requested retrieval, but block the training crawler.
+User-agent: OAI-SearchBot
+Disallow: /admin
+Allow: /
+
+User-agent: ChatGPT-User
+Disallow: /admin
+Allow: /
+
+User-agent: GPTBot
+Disallow: /
+
+# Anthropic: allow search and user-requested retrieval, but block the training crawler.
+User-agent: Claude-SearchBot
+Disallow: /admin
+Allow: /
+
+User-agent: Claude-User
+Disallow: /admin
+Allow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+# Perplexity: its search crawler is not used for foundation-model training.
+User-agent: PerplexityBot
+Disallow: /admin
+Allow: /
+
+User-agent: Perplexity-User
+Disallow: /admin
+Allow: /
+
+# Traditional search engines.
+User-agent: Googlebot
+Disallow: /admin
+Allow: /
+
+User-agent: Bingbot
+Disallow: /admin
+Allow: /
+
+User-agent: DuckDuckBot
+Disallow: /admin
+Allow: /
+
+# Google-Extended is not a separate crawler. It controls both model training
+# and grounding in Gemini Apps outside Google Search. Keep it allowed to
+# prioritize Gemini visibility; Google Search and its AI search features
+# remain governed by Googlebot and Search Console controls.
+User-agent: Google-Extended
+Disallow: /admin
+Allow: /
+
+# Shared IETF AIPREF training preference (work in progress).
+# Participating providers may honor this independently of crawl permissions.
+# Google has announced future support; explicit Google-Extended above preserves
+# the visibility-first choice for Gemini Apps where training/grounding are coupled.
+User-agent: __usage_ai-training
+Disallow: /
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `
