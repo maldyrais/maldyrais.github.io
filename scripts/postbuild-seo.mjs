@@ -901,78 +901,104 @@ for (const activity of publishedActivities) {
   )
 }
 
-const robots = `# Maldy Rais portfolio — public search access and AI usage preferences.
-# robots.txt is a crawler preference, not an access-control or security boundary.
+const robots = [
+  '# Maldy Rais portfolio — public search access and AI usage preferences.',
+  '# robots.txt is a crawler preference, not an access-control or security boundary.',
+  '',
+  '# Default: allow public pages; keep the admin area out of crawlers.',
+  'User-agent: *',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  '# OpenAI: allow search; block the separate training crawler.',
+  'User-agent: OAI-SearchBot',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  '# User-triggered retrieval; this is not the automatic search crawler.',
+  'User-agent: ChatGPT-User',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  'User-agent: GPTBot',
+  'Disallow: /',
+  '',
+  '# Anthropic: allow search; block the general-purpose training crawler.',
+  'User-agent: Claude-SearchBot',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  '# User-triggered retrieval; provider behavior may differ from search crawling.',
+  'User-agent: Claude-User',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  'User-agent: ClaudeBot',
+  'Disallow: /',
+  '',
+  '# Perplexity search crawler.',
+  'User-agent: PerplexityBot',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  '# User-triggered retrieval.',
+  'User-agent: Perplexity-User',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  '# Traditional search engines.',
+  'User-agent: Googlebot',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  'User-agent: Bingbot',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  'User-agent: DuckDuckBot',
+  'Disallow: /admin',
+  'Allow: /',
+  '',
+  '# Google-Extended controls training and non-Search Gemini grounding.',
+  '# Blocking it does not affect Google Search, AI Overviews, or AI Mode.',
+  '# Search generative AI features have a separate Search Console control.',
+  'User-agent: Google-Extended',
+  'Disallow: /',
+  '',
+  '# Emerging shared no-training preference from an Internet-Draft.',
+  '# Anthropic is rolling out support; Google plans support in early 2027.',
+  '# Explicit GPTBot and ClaudeBot rules remain the primary provider controls.',
+  'User-agent: __usage_ai-training',
+  'Disallow: /',
+  '',
+  `Sitemap: ${SITE_URL}/sitemap.xml`,
+].join('\n') + '\n'
 
-# Default: allow public pages; keep the admin area out of crawlers.
-User-agent: *
-Disallow: /admin
-Allow: /
+const robotsPath = new URL('../dist/robots.txt', import.meta.url)
+await writeFile(robotsPath, robots, 'utf8')
 
-# OpenAI: allow search and user-requested retrieval, but block the training crawler.
-User-agent: OAI-SearchBot
-Disallow: /admin
-Allow: /
+// Fail the production build if robots.txt is accidentally escaped or malformed.
+const writtenRobots = await readFile(robotsPath, 'utf8')
+const requiredRobotsRules = [
+  'User-agent: *\nDisallow: /admin\nAllow: /',
+  'User-agent: OAI-SearchBot\nDisallow: /admin\nAllow: /',
+  'User-agent: GPTBot\nDisallow: /',
+  'User-agent: Claude-SearchBot\nDisallow: /admin\nAllow: /',
+  'User-agent: ClaudeBot\nDisallow: /',
+  'User-agent: Googlebot\nDisallow: /admin\nAllow: /',
+  'User-agent: Google-Extended\nDisallow: /',
+  'User-agent: __usage_ai-training\nDisallow: /',
+  `Sitemap: ${SITE_URL}/sitemap.xml`,
+]
+const hasUnexpectedBackslash = writtenRobots.includes(String.fromCharCode(92))
+const missingRobotsRules = requiredRobotsRules.filter((rule) => !writtenRobots.includes(rule))
 
-User-agent: ChatGPT-User
-Disallow: /admin
-Allow: /
+if (hasUnexpectedBackslash || missingRobotsRules.length > 0) {
+  throw new Error(
+    `Generated robots.txt failed validation. Unexpected backslash: ${hasUnexpectedBackslash}. Missing rules: ${missingRobotsRules.join(', ') || 'none'}`,
+  )
+}
 
-User-agent: GPTBot
-Disallow: /
-
-# Anthropic: allow search and user-requested retrieval, but block the training crawler.
-User-agent: Claude-SearchBot
-Disallow: /admin
-Allow: /
-
-User-agent: Claude-User
-Disallow: /admin
-Allow: /
-
-User-agent: ClaudeBot
-Disallow: /
-
-# Perplexity: its search crawler is not used for foundation-model training.
-User-agent: PerplexityBot
-Disallow: /admin
-Allow: /
-
-User-agent: Perplexity-User
-Disallow: /admin
-Allow: /
-
-# Traditional search engines.
-User-agent: Googlebot
-Disallow: /admin
-Allow: /
-
-User-agent: Bingbot
-Disallow: /admin
-Allow: /
-
-User-agent: DuckDuckBot
-Disallow: /admin
-Allow: /
-
-# Google-Extended is not a separate crawler. It controls both model training
-# and grounding in Gemini Apps outside Google Search. Keep it allowed to
-# prioritize Gemini visibility; Google Search and its AI search features
-# remain governed by Googlebot and Search Console controls.
-User-agent: Google-Extended
-Disallow: /admin
-Allow: /
-
-# Shared IETF AIPREF training preference (work in progress).
-# Participating providers may honor this independently of crawl permissions.
-# Google has announced future support; explicit Google-Extended above preserves
-# the visibility-first choice for Gemini Apps where training/grounding are coupled.
-User-agent: __usage_ai-training
-Disallow: /
-
-Sitemap: ${SITE_URL}/sitemap.xml
-`
-await writeFile(new URL('../dist/robots.txt', import.meta.url), robots, 'utf8')
 
 const sitemapContentPaths = [
   '/',
