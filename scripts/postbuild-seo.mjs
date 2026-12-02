@@ -405,7 +405,11 @@ function formatDateRange(start, end) {
   return start || end || ''
 }
 
-function noScriptFallback(contentPath, copy, snapshot, language) {
+// Crawlable static markup lives inside #root. src/main.jsx uses createRoot(),
+// whose first render replaces the existing root contents with the React app.
+// This gives crawlers meaningful HTML before the client bundle runs without
+// leaving a duplicate H1 in the fully rendered page.
+function publicSeoFallback(contentPath, copy, snapshot, language) {
   const labels = LANGUAGE[language]
   const profile = snapshot.profile
   const intro = localized(profile, 'bio', language, copy.summary)
@@ -442,8 +446,7 @@ function noScriptFallback(contentPath, copy, snapshot, language) {
     extra = `<section><h2>${escapeHtml(labels.worksHeading)}</h2><ul>${items}</ul></section>`
   }
 
-  return `<noscript>
-      <main class="seo-fallback" aria-label="${escapeHtml(copy.heading)}">
+  return `<main class="seo-fallback" data-seo-fallback aria-label="${escapeHtml(copy.heading)}">
         <h1>${escapeHtml(copy.heading)}</h1>
         <p>${escapeHtml(intro)}</p>
         ${contentPath === '/about' && copy.identityIntro ? `<p>${escapeHtml(copy.identityIntro)}</p>` : ''}
@@ -454,8 +457,7 @@ function noScriptFallback(contentPath, copy, snapshot, language) {
           <a href="${localizedPath('/works', language)}">${escapeHtml(labels.works)}</a>
           <a href="${NIHONGO_URL}">Nihongo Gakushū</a>
         </nav>
-      </main>
-    </noscript>`
+      </main>`
 }
 
 function injectPublicHead(html, contentPath, snapshot, language) {
@@ -494,7 +496,7 @@ function injectPublicHead(html, contentPath, snapshot, language) {
   return setHtmlLanguage(
     stripSeoHead(html)
       .replace('</head>', `${tags}\n  </head>`)
-      .replace('<div id="root"></div>', `<div id="root"></div>\n    ${noScriptFallback(contentPath, copy, snapshot, language)}`),
+      .replace('<div id="root"></div>', `<div id="root">${publicSeoFallback(contentPath, copy, snapshot, language)}</div>`),
     language,
   )
 }
@@ -602,8 +604,7 @@ function injectWorkHead(html, work, snapshot, language) {
     <script id="maldy-static-jsonld" type="application/ld+json">${schema}</script>`
 
   const date = formatDateRange(work.project_start_date, work.project_end_date)
-  const fallback = `<noscript>
-      <main class="seo-fallback" aria-label="${escapeHtml(title)}">
+  const fallback = `<main class="seo-fallback" data-seo-fallback aria-label="${escapeHtml(title)}">
         <p><a href="${localizedPath('/works', language)}">← ${escapeHtml(labels.allWorks)}</a></p>
         <article>
           <h1>${escapeHtml(title)}</h1>
@@ -612,13 +613,12 @@ function injectWorkHead(html, work, snapshot, language) {
           <p>${escapeHtml(description)}</p>
           ${work.external_url ? `<p><a href="${escapeHtml(work.external_url)}">${escapeHtml(labels.works)}</a></p>` : ''}
         </article>
-      </main>
-    </noscript>`
+      </main>`
 
   return setHtmlLanguage(
     stripSeoHead(html)
       .replace('</head>', `${tags}\n  </head>`)
-      .replace('<div id="root"></div>', `<div id="root"></div>\n    ${fallback}`),
+      .replace('<div id="root"></div>', `<div id="root">${fallback}</div>`),
     language,
   )
 }
@@ -721,8 +721,7 @@ function injectActivityHead(html, activity, snapshot, language) {
     <meta name="twitter:image" content="${escapeHtml(imageUrl)}">
     <script id="maldy-static-jsonld" type="application/ld+json">${schema}</script>`
 
-  const fallback = `<noscript>
-      <main class="seo-fallback" aria-label="${escapeHtml(title)}">
+  const fallback = `<main class="seo-fallback" data-seo-fallback aria-label="${escapeHtml(title)}">
         <p><a href="${localizedPath('/about', language)}">← ${escapeHtml(labels.aboutBack)}</a></p>
         <article>
           <h1>${escapeHtml(title)}</h1>
@@ -730,13 +729,12 @@ function injectActivityHead(html, activity, snapshot, language) {
           ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(title)}">` : ''}
           <p>${escapeHtml(description)}</p>
         </article>
-      </main>
-    </noscript>`
+      </main>`
 
   return setHtmlLanguage(
     stripSeoHead(html)
       .replace('</head>', `${tags}\n  </head>`)
-      .replace('<div id="root"></div>', `<div id="root"></div>\n    ${fallback}`),
+      .replace('<div id="root"></div>', `<div id="root">${fallback}</div>`),
     language,
   )
 }
